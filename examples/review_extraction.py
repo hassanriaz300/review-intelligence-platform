@@ -26,9 +26,7 @@ html = """
 """
 
 soup = BeautifulSoup(html, "html.parser")
-
 reviews = soup.select(".review")
-
 extracted_reviews = []
 sum = 0
 highest_rating = int(reviews[0].select_one(".rating").get_text(strip=True))
