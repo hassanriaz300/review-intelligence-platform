@@ -162,3 +162,65 @@ def test_no_reviews():
     result = extract_reviews(html)
 
     assert result == []
+
+
+def test_extract_review_metadata():
+    html = """
+    <div class="review" data-review-id="101">
+        <p class="review-text">Excellent book!</p>
+        <span class="rating">5</span>
+    </div>
+    """
+
+    reviews = extract_reviews(
+        html,
+        review_id_attribute="data-review-id",
+        source="goodreads",
+    )
+
+    assert reviews == [
+        {
+            "text": "Excellent book!",
+            "rating": 5,
+            "review_id": "101",
+            "source": "goodreads",
+        }
+    ]
+
+
+def test_empty_review_metadata():
+    html = """
+    <div class="review" data-review-id=" ">
+        <p class="review-text">Good book!</p>
+        <span class="rating">4</span>
+    </div>
+    """
+
+    reviews = extract_reviews(
+        html,
+        review_id_attribute="data-review-id",
+        source=" ",
+    )
+
+    assert len(reviews) == 1
+    assert "review_id" not in reviews[0]
+    assert "source" not in reviews[0]
+
+
+def test_missing_review_id():
+    html = """
+    <div class="review">
+        <p class="review-text">Good book!</p>
+        <span class="rating">4</span>
+    </div>
+    """
+
+    reviews = extract_reviews(
+        html,
+        review_id_attribute="data-review-id",
+        source="goodreads",
+    )
+
+    assert len(reviews) == 1
+    assert "review_id" not in reviews[0]
+    assert reviews[0]["source"] == "goodreads"

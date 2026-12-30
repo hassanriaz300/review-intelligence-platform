@@ -1,4 +1,5 @@
 from bs4 import BeautifulSoup
+from review_intelligence.models.review import Review
 
 
 def extract_reviews(
@@ -6,9 +7,12 @@ def extract_reviews(
     container_selector: str = ".review",
     text_selector: str = ".review-text",
     rating_selector: str = ".rating",
-) -> list[dict[str, str | int]]:
+    *,
+    review_id_attribute: str | None = None,
+    source: str | None = None,
+) -> list[Review]:
 
-    extracted_reviews = []
+    extracted_reviews: list[Review] = []
     soup = BeautifulSoup(html, "html.parser")
     review_containers = soup.select(container_selector)
 
@@ -32,7 +36,14 @@ def extract_reviews(
         if not 1 <= rating <= 5:
             continue
 
-        review_data = {"text": review_text, "rating": rating}
+        review_data: Review = {"text": review_text, "rating": rating}
+
+        if review_id_attribute is not None:
+            review_id = review.get(review_id_attribute)
+            if isinstance(review_id, str) and review_id.strip():
+                review_data["review_id"] = review_id.strip()
+        if source is not None and source.strip():
+            review_data["source"] = source.strip()
 
         extracted_reviews.append(review_data)
 
