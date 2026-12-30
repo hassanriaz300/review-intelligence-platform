@@ -18,8 +18,8 @@ data/annotated/
 data/private/
 
 # Trained models
-models/
-checkpoints/
+/models/
+/checkpoints/
 
 # MLflow experiments
 mlruns/
