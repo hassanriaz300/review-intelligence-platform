@@ -1,6 +1,8 @@
 from review_intelligence.models.review import Review
-from review_intelligence.preprocessing.deduplicator import deduplicate_by_id
-
+from review_intelligence.preprocessing.deduplicator import (
+    deduplicate_by_id,
+    detect_content_duplicates,  
+)   
 
 def test_removes_duplicate_reviews():
     reviews: list[Review] = [
@@ -197,3 +199,100 @@ def test_deduplication_is_idempotent():
     second_result = deduplicate_by_id(first_result)
 
     assert first_result == second_result
+
+def test_detect_identical_content():
+    reviews = [
+        {"text": "Great book!", "rating": 5},
+        {"text": "Amazing story.", "rating": 4},
+        {"text": "Great book!", "rating": 3},
+    ]
+
+    result = detect_content_duplicates(reviews)
+
+    assert result == {"Great book!": [0, 2]}
+
+def test_detect_whitespace_normalized_duplicates():
+    reviews = [
+        {"text": "Great book!", "rating": 5},
+        {"text": "  Great   book!  ", "rating": 5},
+    ]
+
+    result = detect_content_duplicates(reviews)
+
+    assert result == {"Great book!": [0, 1]}
+
+def test_detect_unicode_normalized_duplicates():
+    reviews = [
+        {"text": "Café", "rating": 5},
+        {"text": "Cafe\u0301", "rating": 4},
+    ]
+
+    result = detect_content_duplicates(reviews)
+
+    assert result == {"Café": [0, 1]}
+
+def test_no_content_duplicates():
+    reviews = [
+        {"text": "Great book!", "rating": 5},
+        {"text": "Interesting story.", "rating": 4},
+    ]
+
+    assert detect_content_duplicates(reviews) == {}
+
+def test_content_duplicates_empty_input():
+    assert detect_content_duplicates([]) == {}
+
+def test_multiple_content_duplicate_groups():
+    reviews = [
+        {"text": "Great book!", "rating": 5},
+        {"text": "Amazing story.", "rating": 4},
+        {"text": "Great book!", "rating": 5},
+        {"text": "Amazing story.", "rating": 3},
+        {"text": "Great book!", "rating": 4},
+    ]
+
+    result = detect_content_duplicates(reviews)
+
+    assert result == {
+        "Great book!": [0, 2, 4],
+        "Amazing story.": [1, 3],
+    }
+
+def test_content_detection_preserves_reviews():
+    reviews = [
+        {
+            "text": "Great book!",
+            "rating": 5,
+            "source": "example",
+            "review_id": "101",
+        },
+        {
+            "text": "Great book!",
+            "rating": 5,
+            "source": "example",
+            "review_id": "102",
+        },
+    ]
+
+    original_reviews = [review.copy() for review in reviews]
+
+    result = detect_content_duplicates(reviews)
+
+    assert result == {"Great book!": [0, 1]}
+    assert reviews == original_reviews
+
+def test_content_detection_is_case_sensitive():
+    reviews = [
+        {"text": "Great book!", "rating": 5},
+        {"text": "great book!", "rating": 5},
+    ]
+
+    assert detect_content_duplicates(reviews) == {}
+
+def test_ignore_empty_content():
+    reviews: list[Review] = [
+        {"text": "", "rating": 5},
+        {"text": "   ", "rating": 4},
+    ]
+
+    assert detect_content_duplicates(reviews) == {}
