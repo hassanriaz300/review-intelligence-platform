@@ -16,6 +16,7 @@ data/raw/
 data/processed/
 data/annotated/
 data/private/
+/output/
 
 # Trained models
 /models/
